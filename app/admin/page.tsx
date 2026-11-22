@@ -75,6 +75,12 @@ export default function AdminPage() {
   const [fleetMessage, setFleetMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [fleetSubmitting, setFleetSubmitting] = useState(false)
 
+  // Health Head
+  const [healthHead, setHealthHead] = useState<any>(null)
+  const [healthPick, setHealthPick] = useState('')
+  const [healthMessage, setHealthMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [healthSubmitting, setHealthSubmitting] = useState(false)
+
 
   const [deptName, setDeptName] = useState('')
   const [deptFaculty, setDeptFaculty] = useState('')
@@ -159,6 +165,15 @@ export default function AdminPage() {
     check()
   }, [])
 
+  const loadHealthHead = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/health/head`, { headers: { Authorization: `Bearer ${token}` } })
+      setHealthHead(res.ok ? await res.json() : null)
+    } catch {
+      setHealthHead(null)
+    }
+  }
+
   const loadFleetHead = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/fleet/head`, {
@@ -192,6 +207,7 @@ export default function AdminPage() {
       setShowcasePosts(Array.isArray(showcaseData) ? showcaseData : [])
       setFaculties(Array.isArray(facultiesData) ? facultiesData : [])
       await loadFleetHead()
+      await loadHealthHead()
     } catch (err) {
       console.error(err)
     } finally {
@@ -408,6 +424,49 @@ export default function AdminPage() {
       setFleetMessage({ ok: false, text: 'Something went wrong' })
     } finally {
       setFleetSubmitting(false)
+    }
+  }
+
+  // ===== Health Head handlers =====
+  const staff = users.filter(u => ['lecturer', 'department_admin', 'faculty_admin'].includes(u.role))
+
+  const appointHealthHead = async () => {
+    if (!healthPick) return
+    const who = staff.find(l => l._id === healthPick)?.name || 'this person'
+    const replacing = healthHead ? ` This replaces ${healthHead.name}.` : ''
+    if (!confirm(`Appoint ${who} as Health Head? They will manage the school health details and, later, approve health providers.${replacing}`)) return
+    setHealthSubmitting(true)
+    setHealthMessage(null)
+    try {
+      const res = await fetch(`${API_BASE}/api/health/head/${healthPick}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setHealthMessage({ ok: true, text: `${who} is now the Health Head.` })
+        setHealthPick('')
+        await loadHealthHead()
+      } else setHealthMessage({ ok: false, text: data.message || 'Failed to appoint Health Head' })
+    } catch {
+      setHealthMessage({ ok: false, text: 'Something went wrong' })
+    } finally {
+      setHealthSubmitting(false)
+    }
+  }
+
+  const removeHealthHead = async () => {
+    if (!healthHead) return
+    if (!confirm(`Remove ${healthHead.name} as Health Head? They keep their normal account but lose access to the health admin portal.`)) return
+    setHealthSubmitting(true)
+    setHealthMessage(null)
+    try {
+      const res = await fetch(`${API_BASE}/api/health/head`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+      if (res.ok) {
+        setHealthMessage({ ok: true, text: 'Health Head removed.' })
+        await loadHealthHead()
+      } else setHealthMessage({ ok: false, text: 'Failed to remove Health Head' })
+    } catch {
+      setHealthMessage({ ok: false, text: 'Something went wrong' })
+    } finally {
+      setHealthSubmitting(false)
     }
   }
 
@@ -629,6 +688,7 @@ export default function AdminPage() {
               { key: 'faculty_admins', label: '🛡️ Faculty Admins' },
               { key: 'hosts', label: '🎙️ Host Permissions' },
               { key: 'fleet', label: '🛺 Fleet' },
+              { key: 'health', label: '🏥 Health' },
               { key: 'showcase', label: '🎬 Showcase' },
               { key: 'academic', label: '📅 Academic' },
             ].map(tab => (
@@ -1748,6 +1808,54 @@ export default function AdminPage() {
                     <div className={fleetMessage.ok ? 'alert alert-success' : 'alert alert-error'} style={{ marginTop: 12 }}>
                       {fleetMessage.text}
                     </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ===== HEALTH TAB ===== */}
+            {activeTab === 'health' && (
+              <div>
+                <div className="alert alert-success" style={{ marginBottom: 20 }}>
+                  The Health Head manages the school’s health details (emergency numbers, medical centre hours) and,
+                  later, approves pharmacies and clinics. Any lecturer or staff member can be appointed. Only one
+                  person holds this role at a time. You can open the health admin yourself at <b>/health-admin</b> as a backup.
+                </div>
+
+                <div style={{ background: bg, borderRadius: 12, padding: 20, border: `1px solid ${border}`, marginBottom: 24 }}>
+                  <h2 style={{ fontSize: 16, marginBottom: 12 }}>Current Health Head</h2>
+                  {healthHead ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ width: 40, height: 40, borderRadius: '50%', background: healthHead.avatarColor || '#0369a1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
+                        {getInitials(healthHead.name)}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 160 }}>
+                        <div style={{ fontWeight: 700 }}>{healthHead.name}</div>
+                        <div style={{ fontSize: 12, color: textSecondary }}>{healthHead.email}{healthHead.department ? ` • ${healthHead.department}` : ''}</div>
+                      </div>
+                      <button onClick={removeHealthHead} disabled={healthSubmitting} style={{ padding: '6px 12px', borderRadius: 6, border: 'none', cursor: 'pointer', background: '#fef2f2', color: '#dc2626', fontWeight: 600, fontSize: 12 }}>
+                        Remove Health Head
+                      </button>
+                    </div>
+                  ) : (
+                    <p style={{ color: '#9ca3af', fontSize: 13 }}>No Health Head yet. Appoint someone below, or manage health details yourself at /health-admin.</p>
+                  )}
+                </div>
+
+                <div style={{ background: bg, borderRadius: 12, padding: 20, border: `1px solid ${border}` }}>
+                  <h2 style={{ fontSize: 16, marginBottom: 12 }}>{healthHead ? 'Replace Health Head' : 'Appoint Health Head'}</h2>
+                  <label>Choose a staff member</label>
+                  <select value={healthPick} onChange={e => setHealthPick(e.target.value)}>
+                    <option value="">Choose staff member...</option>
+                    {staff.filter(l => l._id !== healthHead?._id).map(u => (
+                      <option key={u._id} value={u._id}>{u.name} — {u.department || 'No dept'} ({u.faculty || 'No faculty'})</option>
+                    ))}
+                  </select>
+                  <button className="btn-primary" onClick={appointHealthHead} disabled={!healthPick || healthSubmitting} style={{ marginTop: 16 }}>
+                    {healthSubmitting ? 'Saving...' : healthHead ? 'Replace Health Head' : 'Appoint Health Head'}
+                  </button>
+                  {healthMessage && (
+                    <div className={healthMessage.ok ? 'alert alert-success' : 'alert alert-error'} style={{ marginTop: 12 }}>{healthMessage.text}</div>
                   )}
                 </div>
               </div>

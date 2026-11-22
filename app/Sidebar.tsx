@@ -27,6 +27,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [user, setUser] = useState<User | null>(null)
   // 'head' | 'superadmin' when this person may open the fleet portal, else null
   const [fleetKind, setFleetKind] = useState<string | null>(null)
+  // 'head' | 'superadmin' when this person may open the health admin portal
+  const [healthKind, setHealthKind] = useState<string | null>(null)
   const { isDark, bgCard, text, textSecondary, border } = useTheme()
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001'
 
@@ -65,10 +67,27 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.role])
 
+  // Same idea for the health admin portal: the Health Head and the Super Admin
+  useEffect(() => {
+    const token = getAuthToken()
+    if (!token || !user || user.role === 'student') {
+      setHealthKind(null)
+      return
+    }
+    let alive = true
+    fetch(`${API_BASE}/api/health/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => { if (alive) setHealthKind(data?.actor?.kind || null) })
+      .catch(() => { if (alive) setHealthKind(null) })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.role])
+
   const handleLogout = () => {
     removeAuthToken()
     setUser(null)
     setFleetKind(null)
+    setHealthKind(null)
     router.push('/login')
     onClose()
   }
@@ -137,6 +156,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const adminItems = [
     ...roleAdminItems,
     ...(fleetKind ? [{ href: '/fleet', icon: '🛺', label: 'Fleet Portal' }] : []),
+    ...(healthKind ? [{ href: '/health-admin', icon: '🏥', label: 'Health Admin' }] : []),
   ]
 
   const bottomItems = [
