@@ -15,7 +15,11 @@ const isDriverPortal = (pathname: string) =>
   // Fleet portal: the Fleet Head signs in with UniWeb, fleet admins with a
   // driver login. The page checks the token itself and the API enforces it.
   pathname === '/fleet' ||
-  pathname.startsWith('/fleet/');
+  pathname.startsWith('/fleet/') ||
+  // Provider portal (pharmacies, clinics, shops): their own sign-in, no UniWeb cookie
+  pathname === '/provider-login' ||
+  pathname === '/provider' ||
+  pathname.startsWith('/provider/');
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

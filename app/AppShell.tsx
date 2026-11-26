@@ -21,7 +21,10 @@ const isDriverPage = (pathname: string) =>
   pathname === '/driver' ||
   pathname.startsWith('/driver/') ||
   pathname === '/fleet' ||
-  pathname.startsWith('/fleet/')
+  pathname.startsWith('/fleet/') ||
+  pathname === '/provider-login' ||
+  pathname === '/provider' ||
+  pathname.startsWith('/provider/')
 
 export default function AppShell({
   children,

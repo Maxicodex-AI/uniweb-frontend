@@ -51,7 +51,10 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     pathname === '/driver' ||
     pathname.startsWith('/driver/') ||
     pathname === '/fleet' ||
-    pathname.startsWith('/fleet/')
+    pathname.startsWith('/fleet/') ||
+    pathname === '/provider-login' ||
+    pathname === '/provider' ||
+    pathname.startsWith('/provider/')
 
   const title = pageTitles[pathname] ||
     Object.entries(pageTitles).find(([key]) => pathname.startsWith(key))?.[1] || 'UniWeb'

@@ -103,6 +103,101 @@ function LocationHelp() {
   )
 }
 
+// ===== Approved pharmacies and clinics =====
+type Place = {
+  _id: string; businessName: string; type: string; address: string; description: string
+  services: string[]; hours: Hours[]; open24h: boolean; location: { lat: number; lng: number } | null
+  phone: string; status: { state: 'open' | 'busy' | 'closed' | 'unknown'; text: string }
+}
+
+function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371, rad = (x: number) => (x * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng)
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))
+}
+
+function Directory({ focus, c }: { focus: 'general' | 'pharmacy'; c: { card: React.CSSProperties; text: string; textSecondary: string; bgSecondary: string; border: string } }) {
+  const [places, setPlaces] = useState<Place[] | null>(null)
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null)
+  const [locMsg, setLocMsg] = useState('')
+
+  useEffect(() => {
+    const token = getAuthToken()
+    if (!token) { setPlaces([]); return }
+    const q = focus === 'pharmacy' ? '?type=pharmacy' : ''
+    fetch(`${API_BASE}/api/health/directory${q}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => (r.ok ? r.json() : { places: [] }))
+      .then(d => setPlaces((d.places || []).filter((p: Place) => p.type !== 'shop')))
+      .catch(() => setPlaces([]))
+  }, [focus])
+
+  // The student's location stays on the phone: distances are worked out here
+  const showDistances = () => {
+    setLocMsg('')
+    if (!navigator.geolocation) return setLocMsg('Your phone cannot share location.')
+    navigator.geolocation.getCurrentPosition(
+      pos => setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => setLocMsg('Location was not shared. The list still works.'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    )
+  }
+
+  const rank = (p: Place) => (p.status.state === 'open' ? 0 : p.status.state === 'busy' ? 1 : p.status.state === 'unknown' ? 2 : 3)
+  const dist = (p: Place) => (me && p.location ? haversineKm(me, p.location) : null)
+  const sorted = (places || []).slice().sort((a, b) => rank(a) - rank(b) || (dist(a) ?? 1e9) - (dist(b) ?? 1e9))
+  const tone = (s: string) => (s === 'open' ? ['#dcfce7', '#15803d'] : s === 'busy' ? ['#fef3c7', '#92400e'] : s === 'closed' ? ['#fee2e2', '#b91c1c'] : [c.bgSecondary, c.textSecondary])
+
+  return (
+    <div style={{ ...c.card, marginTop: 16 }}>
+      <h3 style={{ fontSize: 16, fontWeight: 800, color: c.text, margin: '0 0 4px' }}>
+        💊 {focus === 'pharmacy' ? 'Pharmacies near campus' : 'Pharmacies and clinics near campus'}
+      </h3>
+      <p style={{ fontSize: 12, color: c.textSecondary, margin: '0 0 12px' }}>Approved by the school’s health team. For prescriptions, or if symptoms last or get worse, visit the medical centre first.</p>
+
+      {places && places.length > 0 && !me && (
+        <button onClick={showDistances} style={{ background: c.bgSecondary, border: `1px solid ${c.border}`, color: c.text, borderRadius: 10, padding: '9px 14px', fontWeight: 600, fontSize: 13, cursor: 'pointer', marginBottom: 12 }}>
+          📍 Show distance from me
+        </button>
+      )}
+      {locMsg && <p style={{ fontSize: 12, color: c.textSecondary }}>{locMsg}</p>}
+
+      {!places ? (
+        <p style={{ fontSize: 13, color: c.textSecondary }}>Loading…</p>
+      ) : sorted.length === 0 ? (
+        <p style={{ fontSize: 13, color: c.textSecondary, margin: 0 }}>No approved pharmacies or clinics are listed yet. Please visit the medical centre.</p>
+      ) : sorted.map(p => {
+        const d = dist(p)
+        const [bgc, fg] = tone(p.status.state)
+        return (
+          <div key={p._id} style={{ borderTop: `1px solid ${c.border}`, padding: '14px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
+              <div>
+                <div style={{ fontWeight: 800, color: c.text, fontSize: 15 }}>{p.businessName}</div>
+                <div style={{ fontSize: 12, color: c.textSecondary }}>{p.type === 'pharmacy' ? 'Pharmacy' : 'Clinic'} · {p.address}{d != null ? ` · ${d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`} away` : ''}</div>
+              </div>
+              <span style={{ background: bgc, color: fg, borderRadius: 999, padding: '3px 10px', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{p.status.text}</span>
+            </div>
+            {p.description && <p style={{ fontSize: 13, color: c.textSecondary, margin: '6px 0 0' }}>{p.description}</p>}
+            {p.services.length > 0 && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                {p.services.map(s => <span key={s} style={{ background: c.bgSecondary, color: c.text, borderRadius: 999, padding: '3px 10px', fontSize: 11, fontWeight: 600 }}>{s}</span>)}
+              </div>
+            )}
+            {!p.open24h && p.hours.length > 0 && (
+              <div style={{ fontSize: 12, color: c.textSecondary, marginTop: 6 }}>{p.hours.map(h => `${h.label || 'Open'} ${h.open}-${h.close}`).join(' · ')}</div>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+              {p.phone && <a href={`tel:${p.phone}`} style={{ background: '#16a34a', color: '#fff', textDecoration: 'none', borderRadius: 9, padding: '8px 14px', fontWeight: 700, fontSize: 13 }}>📞 Call</a>}
+              {p.location && <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.location.lat},${p.location.lng}`} target="_blank" rel="noopener noreferrer" style={{ background: c.bgSecondary, color: c.text, textDecoration: 'none', borderRadius: 9, padding: '8px 14px', fontWeight: 600, fontSize: 13, border: `1px solid ${c.border}` }}>🧭 Directions</a>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function HealthServicesPage() {
   const { bg, bgCard, bgSecondary, text, textSecondary, border, isDark } = useTheme()
 
@@ -464,15 +559,7 @@ export default function HealthServicesPage() {
           <>
             {Back}
             {CenterCard}
-            <div style={{ ...card, marginTop: 16 }}>
-              <h3 style={{ fontSize: 16, fontWeight: 800, color: text, margin: '0 0 6px' }}>
-                💊 {focus === 'pharmacy' ? 'Medicine and pharmacies' : 'Pharmacies near campus'}
-              </h3>
-              <p style={{ fontSize: 13, color: textSecondary, margin: 0, lineHeight: 1.6 }}>
-                Verified pharmacies, with their location and opening hours, will be listed here soon.
-                For prescriptions, or if symptoms last or get worse, please visit the medical centre first.
-              </p>
-            </div>
+            <Directory focus={focus} c={{ card, text, textSecondary, bgSecondary, border }} />
             {!infoLoaded && <p style={{ fontSize: 12, color: textSecondary, textAlign: 'center', marginTop: 12 }}>Updating details…</p>}
             {Note}
           </>
