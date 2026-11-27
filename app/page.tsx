@@ -289,10 +289,17 @@ const CSS = `
 .foot{background:#fff;border-top:1px solid var(--line);padding:24px;text-align:center;color:#8a9890;font-size:14px}
 .loading{text-align:center;padding:90px;color:var(--mut)}
 
-.driver-strip{background:var(--deep);padding:20px 24px;text-align:center;font-size:13px}
-.driver-strip a{color:#94a3b8}
-.driver-strip b{color:#4ade80;font-weight:600}
-.driver-strip a:hover b{color:#86efac}
+/* partner portals (logged out only) */
+.portals{background:var(--deep);padding:52px 0 60px}
+.uw .portals h2{font-family:'Fraunces',Georgia,serif;font-size:clamp(22px,3vw,30px);font-weight:600;margin:0 0 6px;color:#fff}
+.portals .sub{color:rgba(255,255,255,.62);margin:0 0 24px;font-size:15px}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.portal-card{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;transition:transform .15s,border-color .2s,background .2s}
+.portal-card:hover{transform:translateY(-3px);border-color:var(--gold);background:rgba(255,255,255,.1)}
+.portal-card i{font-style:normal;font-size:30px;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;background:rgba(74,222,128,.12);flex-shrink:0}
+.portal-card b{display:block;font-size:16px;color:#fff}
+.portal-card small{display:block;color:rgba(255,255,255,.62);font-size:13px;line-height:1.4;margin-top:2px}
+.portal-card em{margin-left:auto;font-style:normal;font-size:20px;color:var(--gold)}
 
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}70%{box-shadow:0 0 0 9px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 @keyframes marquee{to{transform:translateX(-50%)}}
@@ -1225,19 +1232,38 @@ export default function Home() {
         </section>
       )}
 
-            {/* ===== FOOTER ===== */}
+      {/* ===== PARTNER PORTALS (logged out only) ===== */}
+      {!user && (
+        <section className="portals" id="partners">
+          <div className="wrap">
+            <h2>Not a student or lecturer?</h2>
+            <p className="sub">Campus partners have their own sign-in. No student account needed.</p>
+            <div className="portal-grid">
+              <Link href="/driver-login" className="portal-card">
+                <i>🛺</i>
+                <span>
+                  <b>Tricycle drivers</b>
+                  <small>Sign in to start your shift, or register to join the TETFund fleet.</small>
+                </span>
+                <em>→</em>
+              </Link>
+              <Link href="/provider-login" className="portal-card">
+                <i>🏪</i>
+                <span>
+                  <b>Pharmacies, clinics and shops</b>
+                  <small>Register your business so students can find you. Checked by the school’s health team.</small>
+                </span>
+                <em>→</em>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ===== FOOTER ===== */}
       <footer className="foot">
         © {new Date().getFullYear()} UniWeb — Academic Platform. Built for academic excellence.
       </footer>
-
-      {/* ===== DRIVER PORTAL LINK (logged out only) ===== */}
-      {!user && (
-        <div className="driver-strip">
-          <Link href="/driver-login">
-            🛺 Are you a tricycle driver? <b>Sign in here →</b>
-          </Link>
-        </div>
-      )}
     </div>
   )
 }

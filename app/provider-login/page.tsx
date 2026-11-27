@@ -135,7 +135,11 @@ export default function ProviderLogin() {
               </button>
             </form>
           </div>
-          <div style={{ textAlign: 'center' }}><a href="/" className="dv-link">← Back to UniWeb</a></div>
+          <div style={{ textAlign: 'center' }}>
+            <a href="/" className="dv-link">← Back to UniWeb</a>
+            <br />
+            <a href="/driver-login" className="dv-link" style={{ marginTop: 6 }}>Tricycle driver? Sign in here</a>
+          </div>
         </div>
       </div>
     </div>

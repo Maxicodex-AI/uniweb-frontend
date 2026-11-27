@@ -56,6 +56,7 @@ export default function AppShell({
           </Link>
 
           <div className="navbar-links">
+            <Link href="/#partners">Partners</Link>
             <Link href="/login">Login</Link>
 
             <Link href="/register">

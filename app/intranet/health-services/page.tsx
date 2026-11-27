@@ -194,6 +194,10 @@ function Directory({ focus, c }: { focus: 'general' | 'pharmacy'; c: { card: Rea
           </div>
         )
       })}
+
+      <p style={{ fontSize: 12, color: c.textSecondary, margin: '14px 0 0', textAlign: 'center' }}>
+        Own a pharmacy or clinic? <a href="/provider-login" style={{ color: '#16a34a', fontWeight: 700 }}>Register your business</a> so students can find you.
+      </p>
     </div>
   )
 }

@@ -158,6 +158,8 @@ export default function DriverLogin() {
 
           <div style={{ textAlign: 'center' }}>
             <a href="/" className="dv-link">← Back to UniWeb</a>
+            <br />
+            <a href="/provider-login" className="dv-link" style={{ marginTop: 6 }}>Own a pharmacy, clinic or shop? Register here</a>
           </div>
         </div>
       </div>
