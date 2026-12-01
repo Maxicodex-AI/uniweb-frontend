@@ -122,13 +122,41 @@ function Directory({ focus, c }: { focus: 'general' | 'pharmacy'; c: { card: Rea
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null)
   const [locMsg, setLocMsg] = useState('')
 
+  // Anonymous counts for the owners' dashboards (no student is identified)
+  const track = (id: string, type: 'call' | 'directions') => {
+    const token = getAuthToken()
+    if (!token) return
+    fetch(`${API_BASE}/api/health/directory/${id}/event`, {
+      method: 'POST', keepalive: true,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type }),
+    }).catch(() => {})
+  }
+
   useEffect(() => {
     const token = getAuthToken()
     if (!token) { setPlaces([]); return }
     const q = focus === 'pharmacy' ? '?type=pharmacy' : ''
     fetch(`${API_BASE}/api/health/directory${q}`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => (r.ok ? r.json() : { places: [] }))
-      .then(d => setPlaces((d.places || []).filter((p: Place) => p.type !== 'shop')))
+      .then(d => {
+        const list: Place[] = (d.places || []).filter((p: Place) => p.type !== 'shop')
+        setPlaces(list)
+
+        // Count a view once per place per day on this phone
+        try {
+          const key = `health_viewed_${new Date().toISOString().slice(0, 10)}`
+          const seen: string[] = JSON.parse(localStorage.getItem(key) || '[]')
+          const fresh = list.map(p => p._id).filter(id => !seen.includes(id))
+          if (fresh.length) {
+            fetch(`${API_BASE}/api/health/directory/views`, {
+              method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: fresh }),
+            }).catch(() => {})
+            localStorage.setItem(key, JSON.stringify([...seen, ...fresh]))
+          }
+        } catch { /* statistics are optional */ }
+      })
       .catch(() => setPlaces([]))
   }, [focus])
 
@@ -188,8 +216,8 @@ function Directory({ focus, c }: { focus: 'general' | 'pharmacy'; c: { card: Rea
               <div style={{ fontSize: 12, color: c.textSecondary, marginTop: 6 }}>{p.hours.map(h => `${h.label || 'Open'} ${h.open}-${h.close}`).join(' · ')}</div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-              {p.phone && <a href={`tel:${p.phone}`} style={{ background: '#16a34a', color: '#fff', textDecoration: 'none', borderRadius: 9, padding: '8px 14px', fontWeight: 700, fontSize: 13 }}>📞 Call</a>}
-              {p.location && <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.location.lat},${p.location.lng}`} target="_blank" rel="noopener noreferrer" style={{ background: c.bgSecondary, color: c.text, textDecoration: 'none', borderRadius: 9, padding: '8px 14px', fontWeight: 600, fontSize: 13, border: `1px solid ${c.border}` }}>🧭 Directions</a>}
+              {p.phone && <a href={`tel:${p.phone}`} onClick={() => track(p._id, 'call')} style={{ background: '#16a34a', color: '#fff', textDecoration: 'none', borderRadius: 9, padding: '8px 14px', fontWeight: 700, fontSize: 13 }}>📞 Call</a>}
+              {p.location && <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.location.lat},${p.location.lng}`} target="_blank" rel="noopener noreferrer" onClick={() => track(p._id, 'directions')} style={{ background: c.bgSecondary, color: c.text, textDecoration: 'none', borderRadius: 9, padding: '8px 14px', fontWeight: 600, fontSize: 13, border: `1px solid ${c.border}` }}>🧭 Directions</a>}
             </div>
           </div>
         )

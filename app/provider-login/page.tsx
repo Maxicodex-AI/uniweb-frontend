@@ -111,7 +111,7 @@ export default function ProviderLogin() {
                   <input id="email" className="dv-input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
 
                   <label className="dv-label" htmlFor="addr">Business address</label>
-                  <input id="addr" className="dv-input" placeholder="Where students can find you" value={address} onChange={e => setAddress(e.target.value)} />
+                  <input id="addr" className="dv-input" autoComplete="street-address" placeholder="Where students can find you" value={address} onChange={e => setAddress(e.target.value)} />
                 </>
               )}
 
