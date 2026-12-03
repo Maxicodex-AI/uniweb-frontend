@@ -109,14 +109,9 @@ export default function LoginPage() {
           <a href="/register">Register here</a>
         </p>
 
-        <p style={{ marginTop: 8, fontSize: 14, color: '#4b5563' }}>
-          Tricycle driver or fleet admin?{' '}
-          <a href="/driver-login">Sign in here</a>
-        </p>
-
-        <p style={{ marginTop: 8, fontSize: 14, color: '#4b5563' }}>
-          Own a pharmacy, clinic or shop?{' '}
-          <a href="/provider-login">Register or sign in here</a>
+        <p style={{ marginTop: 8, fontSize: 12, color: '#9ca3af' }}>
+          Campus partner?{' '}
+          <a href="/?partners=1" style={{ color: '#9ca3af' }}>Partner access</a>
         </p>
       </div>
     </div>

@@ -289,18 +289,6 @@ const CSS = `
 .foot{background:#fff;border-top:1px solid var(--line);padding:24px;text-align:center;color:#8a9890;font-size:14px}
 .loading{text-align:center;padding:90px;color:var(--mut)}
 
-/* partner portals (logged out only) */
-.portals{background:var(--deep);padding:52px 0 60px}
-.uw .portals h2{font-family:'Fraunces',Georgia,serif;font-size:clamp(22px,3vw,30px);font-weight:600;margin:0 0 6px;color:#fff}
-.portals .sub{color:rgba(255,255,255,.62);margin:0 0 24px;font-size:15px}
-.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
-.portal-card{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;transition:transform .15s,border-color .2s,background .2s}
-.portal-card:hover{transform:translateY(-3px);border-color:var(--gold);background:rgba(255,255,255,.1)}
-.portal-card i{font-style:normal;font-size:30px;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;background:rgba(74,222,128,.12);flex-shrink:0}
-.portal-card b{display:block;font-size:16px;color:#fff}
-.portal-card small{display:block;color:rgba(255,255,255,.62);font-size:13px;line-height:1.4;margin-top:2px}
-.portal-card em{margin-left:auto;font-style:normal;font-size:20px;color:var(--gold)}
-
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}70%{box-shadow:0 0 0 9px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 @keyframes marquee{to{transform:translateX(-50%)}}
 @keyframes rise{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
@@ -320,6 +308,30 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){
   .uw *,.uw *::before{animation:none!important;transition:none!important}
 }
+
+/* partner invite + access panel */
+.partner-band{background:#fff;border-top:1px solid var(--line);padding:18px 0;text-align:center;font-size:14.5px;color:var(--mut)}
+.partner-cta{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--leaf);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.partner-cta:hover{color:var(--forest)}
+.partner-link{background:none;border:0;color:inherit;opacity:.8;font:inherit;font-size:12.5px;cursor:pointer;margin-left:12px;padding:0;text-decoration:underline dotted;text-underline-offset:3px;transition:opacity .2s}
+.partner-link:hover,.partner-link:focus-visible{opacity:1}
+.pa-overlay{position:fixed;inset:0;z-index:300;background:rgba(2,10,6,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;animation:pa-fade .2s ease}
+.pa-sheet{position:relative;width:100%;max-width:560px;background:linear-gradient(160deg,#0b2218,#06140d);border:1px solid rgba(212,168,106,.28);border-radius:24px;padding:30px 26px 26px;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pa-up .3s cubic-bezier(.2,.8,.2,1)}
+.pa-x{position:absolute;right:14px;top:12px;background:none;border:0;color:rgba(255,255,255,.55);font-size:26px;line-height:1}
+.pa-eyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--gold)}
+.uw .pa-sheet h2{font-family:'Fraunces',Georgia,serif;font-size:28px;font-weight:600;margin:8px 0 6px;color:#fff}
+.uw .pa-sheet p{margin:0 0 20px;color:rgba(255,255,255,.62);font-size:14px}
+.pa-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pa-card{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);transition:transform .18s,border-color .2s,background .2s,box-shadow .2s}
+.pa-card:hover{transform:translateY(-4px);border-color:var(--gold);background:rgba(255,255,255,.09);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.pa-ico{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:27px;background:linear-gradient(135deg,rgba(74,222,128,.22),rgba(22,163,74,.1))}
+.pa-card.biz .pa-ico{background:linear-gradient(135deg,rgba(212,168,106,.28),rgba(212,168,106,.08))}
+.pa-card b{font-size:16px;color:#fff}
+.pa-card small{color:rgba(255,255,255,.6);font-size:12.5px;line-height:1.45}
+.pa-card em{margin-top:auto;font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
+@media (max-width:520px){.pa-grid{grid-template-columns:1fr}}
+@keyframes pa-fade{from{opacity:0}to{opacity:1}}
+@keyframes pa-up{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
 `
 
 // Plays a looping muted preview clip only while it's actually on screen
@@ -949,6 +961,32 @@ export default function Home() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [greeting, setGreeting] = useState('')
+  const [partnersOpen, setPartnersOpen] = useState(false)
+  const [partnerHome, setPartnerHome] = useState<string | null>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    // Partners who are already signed in on this device get a direct link
+    try {
+      if (localStorage.getItem('driver_token')) setPartnerHome('/driver')
+      else if (localStorage.getItem('provider_token')) setPartnerHome('/provider')
+    } catch {}
+    // /?partners=1 opens the panel (used by the sign-in page link)
+    if (new URLSearchParams(window.location.search).get('partners') === '1') setPartnersOpen(true)
+  }, [])
+
+  useEffect(() => {
+    if (!partnersOpen || user) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPartnersOpen(false) }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [partnersOpen, user])
 
   useEffect(() => {
     const hour = new Date().getHours()
@@ -1232,38 +1270,57 @@ export default function Home() {
         </section>
       )}
 
-      {/* ===== PARTNER PORTALS (logged out only) ===== */}
+      {/* ===== PARTNER INVITE (logged out only): one quiet line ===== */}
       {!user && (
-        <section className="portals" id="partners">
+        <div className="partner-band">
           <div className="wrap">
-            <h2>Not a student or lecturer?</h2>
-            <p className="sub">Campus partners have their own sign-in. No student account needed.</p>
-            <div className="portal-grid">
-              <Link href="/driver-login" className="portal-card">
-                <i>🛺</i>
-                <span>
-                  <b>Tricycle drivers</b>
-                  <small>Sign in to start your shift, or register to join the TETFund fleet.</small>
-                </span>
-                <em>→</em>
-              </Link>
-              <Link href="/provider-login" className="portal-card">
-                <i>🏪</i>
-                <span>
-                  <b>Pharmacies, clinics and shops</b>
-                  <small>Register your business so students can find you. Checked by the school’s health team.</small>
-                </span>
-                <em>→</em>
-              </Link>
-            </div>
+            <span>Run a pharmacy, clinic or shop, or drive for the fleet? </span>
+            {partnerHome ? (
+              <Link href={partnerHome} className="partner-cta">Open my partner portal →</Link>
+            ) : (
+              <button type="button" className="partner-cta" onClick={() => setPartnersOpen(true)}>
+                Partner with UniWeb →
+              </button>
+            )}
           </div>
-        </section>
+        </div>
       )}
 
       {/* ===== FOOTER ===== */}
       <footer className="foot">
         © {new Date().getFullYear()} UniWeb — Academic Platform. Built for academic excellence.
+        {!user && (partnerHome ? (
+          <Link href={partnerHome} className="partner-link">Open my partner portal →</Link>
+        ) : (
+          <button type="button" className="partner-link" onClick={() => setPartnersOpen(true)}>Partner access</button>
+        ))}
       </footer>
+
+      {/* ===== PARTNER ACCESS PANEL ===== */}
+      {!user && partnersOpen && (
+        <div className="pa-overlay" onClick={() => setPartnersOpen(false)}>
+          <div className="pa-sheet" role="dialog" aria-modal="true" aria-label="Partner access" onClick={e => e.stopPropagation()}>
+            <button type="button" ref={closeRef} className="pa-x" onClick={() => setPartnersOpen(false)} aria-label="Close">×</button>
+            <div className="pa-eyebrow">PARTNER ACCESS</div>
+            <h2>Where are you headed?</h2>
+            <p>For campus partners. Students and lecturers sign in from the menu above.</p>
+            <div className="pa-grid">
+              <Link href="/driver-login" className="pa-card">
+                <span className="pa-ico">🛺</span>
+                <b>Drivers and fleet team</b>
+                <small>Start your shift, pick your tricycle, or join the TETFund fleet.</small>
+                <em>Sign in or register →</em>
+              </Link>
+              <Link href="/provider-login" className="pa-card biz">
+                <span className="pa-ico">🏪</span>
+                <b>Business owners</b>
+                <small>Pharmacies, clinics and shops. Get listed so students can find you.</small>
+                <em>Sign in or register →</em>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
